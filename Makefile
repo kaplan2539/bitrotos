@@ -1,0 +1,18 @@
+.DEFAULT_GOAL := all
+
+THIS_EXTERNAL_PATH := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+BR2_EXTERNAL = $(THIS_EXTERNAL_PATH)
+BUILDROOT_DIR = $(THIS_EXTERNAL_PATH)/buildroot
+OUTPUT_DIR = $(THIS_EXTERNAL_PATH)/output
+BR2_DL_DIR = $(THIS_EXTERNAL_PATH)/dl
+
+%_defconfig: $(THIS_EXTERNAL_PATH)/configs/%_defconfig
+	mkdir -p $(OUTPUT_DIR)
+	$(MAKE) -C $(BUILDROOT_DIR) O=$(OUTPUT_DIR) BR2_EXTERNAL=$(BR2_EXTERNAL) $@
+	sed -i '/^BR2_DL_DIR=.*/s%%BR2_DL_DIR="$(BR2_DL_DIR)"%' $(OUTPUT_DIR)/.config
+	sed -i 's%^BR2_CCACHE_DIR=.*%BR2_CCACHE_DIR="$(THIS_EXTERNAL_PATH)/ccache"%' $(OUTPUT_DIR)/.config
+
+.PHONY: %
+%:
+	mkdir -p $(OUTPUT_DIR)
+	$(MAKE) -C $(BUILDROOT_DIR) O=$(OUTPUT_DIR) BR2_EXTERNAL=$(BR2_EXTERNAL) $@ 
