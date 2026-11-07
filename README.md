@@ -1,6 +1,6 @@
 # bitrot-os
 
-Buildroot configuration(s) for C.H.I.P
+Buildroot configuration(s) for SBCs.
 
 ```
   00100      010   00010                        01000                          
