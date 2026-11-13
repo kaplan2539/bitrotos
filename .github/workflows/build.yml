@@ -16,25 +16,7 @@ jobs:
           submodules: recursive
 
       - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            bc \
-            build-essential \
-            cpio \
-            file \
-            flex \
-            bison \
-            gcc-arm-linux-gnueabihf \
-            git \
-            libgnutls28-dev \
-            libncurses-dev \
-            libssl-dev \
-            python3 \
-            rsync \
-            swig \
-            unzip \
-            wget
+        run: sudo bash scripts/install_packages.sh
 
       - name: Configure and build
         run: |
