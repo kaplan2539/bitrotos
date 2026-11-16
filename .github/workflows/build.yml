@@ -8,10 +8,10 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
@@ -19,7 +19,7 @@ jobs:
         run: sudo bash scripts/install_packages.sh
 
       - name: Cache Buildroot downloads and ccache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             dl/
@@ -35,7 +35,7 @@ jobs:
           make all
 
       - name: Upload build images
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: chip-images
           path: output/images/
