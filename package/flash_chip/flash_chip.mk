@@ -1,0 +1,16 @@
+################################################################################
+#
+# usb_gadget_network
+#
+################################################################################
+FLASH_CHIP_VERSION = 0.1
+FLASH_CHIP_SITE = $(BR2_EXTERNAL)/package/flash_chip
+FLASH_CHIP_SITE_METHOD = local
+FLASH_CHIP_LICENSE = MIT
+FLASH_CHIP_INSTALL_IMAGES = YES
+
+define FLASH_CHIP_INSTALL_IMAGES_CMDS
+	$(INSTALL) -D -m 755 $(@D)/flash.sh $(BINARIES_DIR)/flash.sh
+endef
+
+$(eval $(generic-package))

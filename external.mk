@@ -1,1 +1,1 @@
-#include $(sort $(wildcard $(package/*/*.mk))
+include $(sort $(wildcard ../package/*/*.mk))

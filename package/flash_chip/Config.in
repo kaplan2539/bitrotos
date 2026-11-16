@@ -1,0 +1,2 @@
+config BR2_PACKAGE_FLASH_CHIP
+	bool "flash.sh for Next Thing Co C.H.I.P"
