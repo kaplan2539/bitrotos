@@ -14,6 +14,27 @@ Buildroot configuration(s) for SBCs.
 
 ## setup
 
+Assuming you're running on Debian/Ubuntu, just run:
+```
+sudo scripts/install_packags.sh
+```
+
+
 ## build
 
-## flash                                                                                   
+Select your configuration from the files in the `configs` directory, e.g.
+`chip_defconfig` and type:
+
+```
+make chip_defconfig
+make
+```
+
+
+## flash
+
+Put your SBC into flashing mode, then type:
+
+```
+output/images/flash.sh
+```

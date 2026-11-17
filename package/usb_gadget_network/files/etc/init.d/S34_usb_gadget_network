@@ -1,0 +1,98 @@
+
+UDC_DEV="$(ls /sys/class/udc)"
+GADGET="/sys/kernel/config/usb_gadget/network"
+
+VID="0x2DFE" # Next Thing Co.
+PID="0xAFFE" # We're all apes, right?
+
+DEV_MAC=02:00:00:00:00:01
+HOST_MAC=02:00:00:00:00:02
+
+function create_usb_gadget_network()
+{
+    # ensure configfs is mounted
+    if ! grep -qs ' /sys/kernel/config configfs ' /proc/mounts; then
+        mkdir -p /sys/kernel/config
+        mount -t configfs none /sys/kernel/config
+    fi
+ 
+    # check if device is up already / clean up left overs
+    if [ -d "${GADGET}" ]; then
+        if [ -n "$(cat ${GADGET}/UDC)" ]; then
+            echo "USB Gadget Network is already up and running."
+            exit 1
+        fi
+        echo "Cleaning up left overs..."
+        destroy_usb_gadget_network
+    fi
+
+    # create gadget 
+    mkdir "${GADGET}"
+
+    # assign vid / pid
+    echo "${VID}" >"${GADGET}"/idVendor
+    echo "${PID}" >"${GADGET}"/idProduct
+  
+    # add us english identifying strings
+    mkdir -p "${GADGET}"/strings/0x409
+    echo "CHIP-USB"               >"${GADGET}"/strings/0x409/serialnumber
+    echo "Next Thing Co."         >"${GADGET}"/strings/0x409/manufacturer
+    echo "CHIP USB Gadge Network" >"${GADGET}"/strings/0x409/product
+  
+    # create the ECM function
+    mkdir "${GADGET}"/functions/ecm.usb0
+  
+    # assign MAC addresses
+    echo "${HOST_MAC}" >"${GADGET}"/functions/ecm.usb0/host_addr
+    echo "${DEV_MAC}"  >"${GADGET}"/functions/ecm.usb0/dev_addr
+  
+    # create the USB configuration
+    mkdir -p "${GADGET}"/configs/c.1
+  
+    # add ECM to the USB configuration
+    ln -s "${GADGET}"/functions/ecm.usb0 "${GADGET}"/configs/c.1/ecm.usb0
+  
+    # bind gadget to UDC
+    echo "${UDC_DEV}" >"${GADGET}"/UDC
+}
+
+function destroy_usb_gadget_network()
+{
+    if [ ! -d "${GADGET}" ]; then
+        echo "USB gadget network is already down."
+        exit 1
+    fi
+    echo "Stopping usb gadget network..."
+
+    if [ -n "$(cat ${GADGET}/UDC)" ]; then
+        echo "" > "${GADGET}/UDC"
+    fi
+
+    rm -f ${GADGET}/configs/c.1/ecm.usb0
+    [ -d ${GADGET}/functions/ecm.usb0 ] && rmdir "${GADGET}"/functions/ecm.usb0
+    [ -d ${GADGET}/configs/c.1/strings/0x409 ] && rmdir "${GADGET}"/configs/c.1/strings/0x409
+    [ -d ${GADGET}/configs/c.1 ] && rmdir "${GADGET}"/configs/c.1
+    [ -d ${GADGET}/strings/0x409 ] && rmdir "${GADGET}"/strings/0x409
+    rmdir ${GADGET}
+}
+
+case "$1" in
+    start)
+        printf "Creating USB gadget network... "
+        create_usb_gadget_network
+        echo "done."
+        ;;
+    stop)
+        printf "Destroying USB gadget network ..."
+                destroy_usb_gadget_network
+        echo "done."
+        ;;
+    restart|reload)
+        printf "Recreating USB gadget network..."
+                destroy		
+        create
+        ;;
+    *)
+        echo "usage: $0 {start|stop|restart}"
+        ;;
+esac

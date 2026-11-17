@@ -1,0 +1,5 @@
+config BR2_PACKAGE_USB_GADGET_NETWORK
+    bool "gadget_usb_network"
+    select BR2_PACKAGE_SKELETON
+    select BR2_PACKAGE_DNSMASQ
+    select BR2_PACKAGE_DNSMASQ_DHCP
