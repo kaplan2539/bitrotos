@@ -11,6 +11,7 @@ FLASH_CHIP_INSTALL_IMAGES = YES
 
 define FLASH_CHIP_INSTALL_IMAGES_CMDS
 	$(INSTALL) -D -m 755 $(@D)/flash.sh $(BINARIES_DIR)/flash.sh
+	$(INSTALL) -D -m 755 $(@D)/boot.sh $(BINARIES_DIR)/boot.sh
 endef
 
 $(eval $(generic-package))
