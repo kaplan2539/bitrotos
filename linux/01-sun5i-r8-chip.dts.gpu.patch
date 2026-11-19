@@ -1,5 +1,5 @@
---- arch/arm/boot/dts/allwinner/sun5i-r8-chip.dts	2026-11-16 11:04:24.673641481 +0100
-+++ arch/arm/boot/dts/allwinner/sun5i-r8-chip.dts.mod	2026-11-18 10:34:15.355933736 +0100
+--- a/arch/arm/boot/dts/allwinner/sun5i-r8-chip.dts
++++ b/arch/arm/boot/dts/allwinner/sun5i-r8-chip.dts
 @@ -89,6 +89,12 @@
  };
  
