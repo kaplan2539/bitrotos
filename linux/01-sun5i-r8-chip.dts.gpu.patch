@@ -1,15 +1,15 @@
 --- a/arch/arm/boot/dts/allwinner/sun5i-r8-chip.dts
 +++ b/arch/arm/boot/dts/allwinner/sun5i-r8-chip.dts
-@@ -89,6 +89,12 @@
- };
- 
+@@ -91,5 +91,10 @@
  &be0 {
 +	/delete-property/ interconnects;
 +	/delete-property/ interconnect-names;
+-	status = "okay";
++	status = "okay";
+ };
+-
++&fe0 {
 +	status = "okay";
 +};
 +
-+&mali {
- 	status = "okay";
- };
- 
+ &codec {
