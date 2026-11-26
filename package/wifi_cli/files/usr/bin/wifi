@@ -1,0 +1,164 @@
+#!/bin/sh
+
+## wifi - simple cli to connect to WiFi networks
+## Usage: wifi [command]
+## Commands:
+##  help         - show this help
+##  connect <id> - connect to wifi with <id>
+##  disconnect   - disconnect
+##  forget <id>  - forget wifi with <id>
+##  list         - lists configured networks
+##  reconcect    - reconnect to last active network
+##  reconfigure  - reload wpa_supplicant configuration
+##  restart      - restart wpa_supplicant
+##  scan         - scan for networks
+
+ERROR_INVALID_ARGUMENT=10
+ERROR_SET_ARGUMENT=110
+
+TIME_STAMP="$(date +'%s')"
+LAST_SCAN_FILE=/tmp/wifi.lastscan
+IFACE=wlan0
+
+CMD_help()
+{
+  sed -n -e 's/^## //g p' $0
+}
+
+CMD_list()
+{
+  wpa_cli list_networks
+}
+
+
+CMD_forget()
+{
+  id=$1
+  [ -z "$id" ] && echo "ERROR: no id given" && exit $ERROR_INVALID_ARGUMENT
+  wpa_cli remove_network $id
+  wpa_cli save_config
+}
+
+CMD_restart()
+{
+  /etc/init.d/S*wpa_supplicant restart
+}
+
+CMD_reconfigure()
+{
+  wpa_cli reconfigure
+}
+
+CMD_scan()
+{
+  wpa_cli scan >/dev/null 2>&1
+  sleep .5
+  wpa_cli scan_results | awk -v FS='\t' -v OFS='\t' 'BEGIN{ id=0; } /^..:..:..:..:..:..\t[0-9]+\t[0-9-]+\t.*\t.+/ {printf("%d\t%s\t%s\n",id++,$1,$5);}' >"${LAST_SCAN_FILE}"
+  cat "${LAST_SCAN_FILE}"
+}
+
+CMD_disconnect()
+{
+  wpa_cli disconnect
+}
+
+CMD_reconnect()
+{
+  wpa_cli reconnect
+}
+
+CMD_status()
+{
+  wpa_cli status
+}
+
+pecho()
+{
+  echo $@ >/dev/stderr
+}
+
+set_id()
+{
+  id="$1"
+
+  if [ -z "$id" ]; then
+    CMD_scan >/dev/stderr
+
+    read -p "Enter ID: " id
+    [ -z "$id" ] && pecho "ERROR: no ID given" && exit $ERROR_INVALID_ARGUMENT
+    if ! cat "${LAST_SCAN_FILE}" |egrep -q "^$id"; then
+       pecho "ERROR: invalid ID '$id'"
+       exit $ERROR_INVALID_ARGUMENT
+    fi
+  fi
+
+  ssid=$(cat "${LAST_SCAN_FILE}" | awk -v FS='\t' "/^$id/ {print \$3}")
+}
+
+
+CMD_connect()
+{
+  set_id "$1"
+
+  # todo check if network already exists
+  if ! wpa_cli -i "$IFACE" list_networks | grep -q "$ssid"; then
+     CMD_add "$id"
+  fi
+
+  wpa_cli -i "$IFACE" enable_network "${wpa_id}"
+  wpa_cli -i "$IFACE" select_network "${wpa_id}"
+
+  wpa_cli -i "$IFACE" save_config
+  udhcpc -i "$IFACE"
+}
+
+CMD_add()
+{
+  set_id "$1"
+
+  if [ -z "$id" ]; then
+    CMD_scan
+    
+    read -p "Enter ID: " id
+    [ -z "$id" ] && echo "ERROR: no ID given" && exit $ERROR_INVALID_ARGUMENT
+    if ! cat "${LAST_SCAN_FILE}" |egrep -q "^$id"; then
+       echo "ERROR: invalid ID '$id'"
+       exit 1
+    fi
+  fi
+
+  ssid=$(cat "${LAST_SCAN_FILE}" | awk -v FS='\t' "/^$id/ {print \$3}")
+  echo "Connecting to Network #$id '$ssid'..."
+
+  # todo check if network already exists
+  if wpa_cli -i "$IFACE" list_networks | grep -q "$ssid"; then
+        echo "ERROR: network '$ssid' already exists - forget first"
+        exit 1
+  fi
+
+  wpa_id="$(wpa_cli -i "$IFACE" add_network|tail -n1)"
+  if [ -z "$wpa_id" ] || [ "$wpa_id" = "FAIL" ]; then
+      echo "Failed to add network."
+      exit 1
+  fi
+
+  wpa_cli set_network "${wpa_id}" ssid "\"${ssid}\""
+
+  # generate hashed psk using wpa_passphrase 
+  psk=$(wpa_passphrase "$ssid" | grep '^[[:space:]]*psk=' | head -n 1 | cut -d= -f2)
+  r=$(wpa_cli -i "$IFACE" set_network "${wpa_id}" psk "${psk}" |tail -n1)
+  [ "$r" = "FAIL" ] && echo "ERROR could not set psk" && exit $ERROR_SET_PSK
+
+  wpa_cli -i "$IFACE" enable_network "${wpa_id}"
+  wpa_cli -i "$IFACE" select_network "${wpa_id}"
+
+  wpa_cli -i "$IFACE" save_config
+  udhcpc -i "$IFACE"
+}
+
+CMD=$1
+shift
+[ -z "$CMD" ] && CMD_help && exit 10
+! type "CMD_$CMD" >/dev/null 2>&1  && echo "ERROR: unknown command '$CMD' - try 'help'" && exit 1
+
+CMD_$CMD $@

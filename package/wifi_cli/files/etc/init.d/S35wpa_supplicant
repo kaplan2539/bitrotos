@@ -1,0 +1,73 @@
+#!/bin/sh
+
+DAEMON="/usr/sbin/wpa_supplicant"
+PIDFILE="/var/run/wpa_supplicant.pid"
+CONFIG="/etc/wpa_supplicant.conf"
+INTERFACE="wlan0"
+
+start() {
+    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+        echo "wpa_supplicant is already running."
+        return 0
+    fi
+
+    echo "Starting wpa_supplicant..."
+    "$DAEMON" -Dnl80211 -i"$INTERFACE" -c"$CONFIG" -B -P "$PIDFILE"
+}
+
+stop() {
+    if [ -f "$PIDFILE" ]; then
+        PID="$(cat "$PIDFILE")"
+        if kill -0 "$PID" 2>/dev/null; then
+            echo "Stopping wpa_supplicant..."
+            kill "$PID"
+
+            # Wait for the daemon to exit
+            COUNT=0
+            while kill -0 "$PID" 2>/dev/null && [ "$COUNT" -lt 5 ]; do
+                sleep 1
+                COUNT=$((COUNT + 1))
+            done
+
+            if kill -0 "$PID" 2>/dev/null; then
+                echo "wpa_supplicant did not stop, sending SIGKILL."
+                kill -9 "$PID"
+            fi
+        fi
+        rm -f "$PIDFILE"
+    else
+        echo "wpa_supplicant is not running."
+    fi
+}
+
+status() {
+    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+        echo "wpa_supplicant is running (PID $(cat "$PIDFILE"))."
+        return 0
+    else
+        echo "wpa_supplicant is not running."
+        return 1
+    fi
+}
+
+case "$1" in
+    start)
+        start
+        ;;
+    stop)
+        stop
+        ;;
+    restart)
+        stop
+        start
+        ;;
+    status)
+        status
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart|status}"
+        exit 1
+        ;;
+esac
+
+exit $?

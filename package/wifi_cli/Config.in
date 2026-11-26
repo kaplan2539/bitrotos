@@ -1,0 +1,4 @@
+config BR2_PACKAGE_WIFI_CLI
+    bool "simple wifi cli"
+    select BR2_PACKAGE_WPA_SUPPLICANT
+    select BR2_PACKAGE_WPA_SUPPLICANT_CLI
