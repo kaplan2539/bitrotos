@@ -8,7 +8,7 @@
 ##  disconnect   - disconnect
 ##  forget <id>  - forget wifi with <id>
 ##  list         - lists configured networks
-##  reconcect    - reconnect to last active network
+##  reconnect    - reconnect to last active network
 ##  reconfigure  - reload wpa_supplicant configuration
 ##  restart      - restart wpa_supplicant
 ##  scan         - scan for networks
@@ -30,11 +30,26 @@ CMD_list()
   wpa_cli list_networks
 }
 
+set_wpa_id()
+{
+  id="$1"
+
+  if [ -z "$id" ]; then
+    wpa_cli -i "$IFACE" list_networks
+
+    read -p "Enter ID: " id
+    [ -z "$id" ] && pecho "ERROR: no ID given" && exit $ERROR_INVALID_ARGUMENT
+    if ! wpa_cli -i "$IFACE" list_networks |egrep -q "^$id"; then
+       pecho "ERROR: invalid ID '$id'"
+       exit $ERROR_INVALID_ARGUMENT
+    fi
+  fi
+}
+
 
 CMD_forget()
 {
-  id=$1
-  [ -z "$id" ] && echo "ERROR: no id given" && exit $ERROR_INVALID_ARGUMENT
+  set_wpa_id "$1"
   wpa_cli remove_network $id
   wpa_cli save_config
 }
@@ -145,7 +160,8 @@ CMD_add()
   wpa_cli set_network "${wpa_id}" ssid "\"${ssid}\""
 
   # generate hashed psk using wpa_passphrase 
-  psk=$(wpa_passphrase "$ssid" | grep '^[[:space:]]*psk=' | head -n 1 | cut -d= -f2)
+  read -p "Enter passphrase: " psk
+  psk=$(wpa_passphrase "$ssid" "$psk"| grep '^[[:space:]]*psk=' | head -n 1 | cut -d= -f2)
   r=$(wpa_cli -i "$IFACE" set_network "${wpa_id}" psk "${psk}" |tail -n1)
   [ "$r" = "FAIL" ] && echo "ERROR could not set psk" && exit $ERROR_SET_PSK
 
