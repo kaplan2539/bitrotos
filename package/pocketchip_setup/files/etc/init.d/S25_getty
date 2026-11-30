@@ -1,7 +1,7 @@
 case "$1" in
     start)
         printf "Start getty on tty1... "
-        setsid /sbin/getty -L tty1 0 linux
+        sh -c "while true; do setsid /sbin/getty -L tty1 0 linux; done" &
         echo "done."
         ;;
     stop)
