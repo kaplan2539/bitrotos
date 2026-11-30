@@ -1,0 +1,75 @@
+--- a/arch/arm/boot/dts/allwinner/sun5i-r8-chip.dts 2026-07-12 01:17:12.549754373 +0200
++++ b/arch/arm/boot/dts/allwinner/sun5i-r8-chip.dts 2026-07-12 00:02:08.862363121 +0200
+@@ -82,13 +82,42 @@
+ 		reset-gpios = <&pio 2 19 GPIO_ACTIVE_LOW>; /* PC19 */
+ 	};
+ 
++	backlight: backlight {
++		compatible = "pwm-backlight";
++		pwms = <&pwm 0 8000 1>;
++		brightness-levels = <0 1 2 4 8 12 16 24 28 32 100>;
++		default-brightness-level = <8>;
++		enable-gpios = <&pio 3 18 GPIO_ACTIVE_HIGH>;
++	};
++	
++	panel {
++		compatible = "olimex,lcd-olinuxino-43-ts";
++		connector-type = "dpi";
++		power-supply = <&reg_vcc3v3>;
++		backlight = <&backlight>;
++	
++		port {
++			panel_input: endpoint {
++				remote-endpoint = <&tcon0_out_panel>;
++			};
++		};
++	};
++
+ 	onewire {
+ 		compatible = "w1-gpio";
+ 		gpios = <&pio 3 2 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>; /* PD2 */
+ 	};
+ };
+ 
++&pwm {
++	pinctrl-names = "default";
++	pinctrl-0 = <&pwm0_pin>;
++	status = "okay";
++};
++
+ &be0 {
++	/delete-property/ interconnects;
++	/delete-property/ interconnect-names;
+ 	status = "okay";
+ };
+ 
+@@ -237,11 +266,28 @@
+ };
+ 
+ &tcon0 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&lcd_rgb565_pins>;
+ 	status = "okay";
+ };
+ 
++&tcon0_out {
++	#address-cells = <1>;
++	#size-cells = <0>;
++
++	tcon0_out_panel: endpoint@0 {
++		reg = <0>;	
++		remote-endpoint = <&panel_input>;
++	};
++
++	endpoint@1 {
++		reg = <1>;	
++		status = "disabled";
++	};
++};
++
+ &tve0 {
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ &uart1 {
