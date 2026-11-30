@@ -1,3 +1,4 @@
 source "../package/flash_chip/Config.in"
 source "../package/usb_gadget_network/Config.in"
 source "../package/wifi_cli/Config.in"
+source "../package/pocketchip_setup/Config.in"

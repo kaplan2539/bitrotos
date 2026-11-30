@@ -1,0 +1,14 @@
+keycode 21 = y Y braceleft
+keycode 22 = u U braceright
+keycode 23 = i I bracketleft
+keycode 24 = o O bracketright
+keycode 25 = p P bar
+keycode 35 = h H less 
+keycode 36 = j J greater
+keycode 37 = k K apostrophe
+keycode 38 = l L quotedbl
+keycode 48 = b B grave
+keycode 49 = n N tilde
+keycode 50 = m M colon
+keycode 52 = period comma semicolon
+keycode 53 = slash question backslash

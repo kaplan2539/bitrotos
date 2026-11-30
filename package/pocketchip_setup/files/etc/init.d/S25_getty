@@ -1,0 +1,16 @@
+case "$1" in
+    start)
+        printf "Start getty on tty1... "
+        setsid /sbin/getty -L tty1 0 linux
+        echo "done."
+        ;;
+    stop)
+        echo "not implemented yet."
+        ;;
+    restart|reload)
+        echo "not implemented yet."
+        ;;
+    *)
+        echo "usage: $0 {start|stop|restart}"
+        ;;
+esac

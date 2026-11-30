@@ -1,0 +1,5 @@
+config BR2_PACKAGE_POCKETCHIP_SETUP
+    bool "PocketCHIP setup"
+    select BR2_PACKAGE_SKELETON
+    select BR2_PACKAGE_GETTY
+    select BR2_PACKAGE_KBD
