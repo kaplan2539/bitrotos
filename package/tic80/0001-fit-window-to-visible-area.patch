@@ -1,0 +1,50 @@
+--- a/src/system/sdl/main.c
++++ b/src/system/sdl/main.c
+@@ -616,10 +616,15 @@
+ {
+     bool integerScale = studio_config(platform.studio)->options.integerScale;
+ 
+-    s32 sw, sh, w, h;
++    s32 sw, sh, w, h, fw, fh;
+     SDL_GetWindowSize(platform.window, &sw, &sh);
+ 
+-    enum{Width = TIC80_FULLWIDTH, Height = TIC80_FULLHEIGHT};
++    // w,h is the size the VISIBLE area should render at. The full texture has
++    // the visible area centered inside it (TIC80_MARGIN_LEFT/TOP), so scale the
++    // full texture by the same factor and let the margin overflow the window;
++    // SDL/GPU clip the destination rect to the render target, so the overflow
++    // is simply cropped rather than shrinking the whole image to fit.
++    enum{Width = TIC80_WIDTH, Height = TIC80_HEIGHT};
+ 
+     if (sw * Height < sh * Width)
+     {
+@@ -632,16 +637,25 @@
+         w = Width * h / Height;
+     }
+ 
++    // w,h is the size the VISIBLE area should render at. The full texture has
++    // the visible area centered inside it (TIC80_MARGIN_LEFT/TOP), so scale the
++    // full texture by the same factor and let the margin overflow the window;
++    // SDL/GPU clip the destination rect to the render target, so the overflow
++    // is simply cropped rather than shrinking the whole image to fit.
++    fw = w * TIC80_FULLWIDTH / Width;
++    fh = h * TIC80_FULLHEIGHT / Height;
++
++ 
+     *rect = (SDL_Rect)
+     {
+-        (sw - w) / 2, 
++        (sw - fw) / 2, 
+ #if defined (TOUCH_INPUT_SUPPORT)
+         // snap the screen up to get a place for the software keyboard
+-        sw > sh ? (sh - h) / 2 : 0,
++        sw > sh ? (sh - fh) / 2 : 0,
+ #else
+-        (sh - h) / 2, 
++        (sh - fh) / 2, 
+ #endif
+-        w, h
++        fw, fh
+     };
+ }
+ 

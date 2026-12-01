@@ -1,0 +1,10 @@
+config BR2_PACKAGE_TIC80
+	bool "tic80"
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	select BR2_PACKAGE_SDL2
+	select BR2_PACKAGE_ZLIB
+	select BR2_PACKAGE_LIBCURL
+	help
+	  TIC-80 tiny computer / fantasy console.
+
+	  https://github.com/nesbox/TIC-80

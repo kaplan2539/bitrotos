@@ -1,0 +1,155 @@
+diff --git a/src/core/linux/SDL_evdev.c b/src/core/linux/SDL_evdev.c
+index f5ab06253..2bebb14b2 100644
+--- a/vendor/sdl2/src/core/linux/SDL_evdev.c
++++ b/vendor/sdl2/src/core/linux/SDL_evdev.c
+@@ -319,8 +319,12 @@ SDL_EVDEV_Poll(void)
+                        next finger after earlist is released) */
+                     if (item->is_touchscreen && events[i].code == BTN_TOUCH) {
+                         if (item->touchscreen_data->max_slots == 1) {
+-                            if (events[i].value)
++                            if (events[i].value) {
++                                /* Legacy single-touch devices don't have
++                                 * ABS_MT_TRACKING_ID. */
++                                item->touchscreen_data->slots[0].tracking_id = 1;
+                                 item->touchscreen_data->slots[0].delta = EVDEV_TOUCH_SLOTDELTA_DOWN;
++			    }
+                             else
+                                 item->touchscreen_data->slots[0].delta = EVDEV_TOUCH_SLOTDELTA_UP;
+                         }
+@@ -384,7 +388,10 @@ SDL_EVDEV_Poll(void)
+                             if (item->touchscreen_data->max_slots != 1)
+                                 break;
+                             item->touchscreen_data->slots[0].x = events[i].value;
+-                        } else if (!item->relative_mouse) {
++                            if (item->touchscreen_data->slots[0].delta == EVDEV_TOUCH_SLOTDELTA_NONE) {
++                                item->touchscreen_data->slots[0].delta = EVDEV_TOUCH_SLOTDELTA_MOVE;
++                            }
++			} else if (!item->relative_mouse) {
+                             /* FIXME: Normalize to input device's reported input range (EVIOCGABS) */
+                             item->mouse_x = events[i].value;
+                         }
+@@ -394,7 +401,10 @@ SDL_EVDEV_Poll(void)
+                             if (item->touchscreen_data->max_slots != 1)
+                                 break;
+                             item->touchscreen_data->slots[0].y = events[i].value;
+-                        } else if (!item->relative_mouse) {
++                            if (item->touchscreen_data->slots[0].delta == EVDEV_TOUCH_SLOTDELTA_NONE) {
++                                item->touchscreen_data->slots[0].delta = EVDEV_TOUCH_SLOTDELTA_MOVE;
++                            }
++                         } else if (!item->relative_mouse) {
+                             /* FIXME: Normalize to input device's reported input range (EVIOCGABS) */
+                             item->mouse_y = events[i].value;
+                         }
+@@ -466,21 +476,25 @@ SDL_EVDEV_Poll(void)
+                                 norm_pressure = 1.0f;
+                             }
+ 
+-                            /* FIXME: the touch's window shouldn't be null, but
++                            /* FIXED: the touch's window shouldn't be null, but
+                              * the coordinate space of touch positions needs to
+-                             * be window-relative in that case. */
++                             * be window-relative in that case - using
++			     * `mouse-focus` instead of NULL. By the time the
++			     * TIC-80 event loop is running and SDL_EVDEV_Poll()
++			     * gets called, mouse->focus is already your one and
++			     * only window — non-NULL, correctly sized.*/
+                             switch(item->touchscreen_data->slots[j].delta) {
+                             case EVDEV_TOUCH_SLOTDELTA_DOWN:
+-                                SDL_SendTouch(item->fd, item->touchscreen_data->slots[j].tracking_id, NULL, SDL_TRUE, norm_x, norm_y, norm_pressure);
++                                SDL_SendTouch(item->fd, item->touchscreen_data->slots[j].tracking_id, mouse->focus, SDL_TRUE, norm_x, norm_y, norm_pressure);
+                                 item->touchscreen_data->slots[j].delta = EVDEV_TOUCH_SLOTDELTA_NONE;
+                                 break;
+                             case EVDEV_TOUCH_SLOTDELTA_UP:
+-                                SDL_SendTouch(item->fd, item->touchscreen_data->slots[j].tracking_id, NULL, SDL_FALSE, norm_x, norm_y, norm_pressure);
++                                SDL_SendTouch(item->fd, item->touchscreen_data->slots[j].tracking_id, mouse->focus, SDL_FALSE, norm_x, norm_y, norm_pressure);
+                                 item->touchscreen_data->slots[j].tracking_id = -1;
+                                 item->touchscreen_data->slots[j].delta = EVDEV_TOUCH_SLOTDELTA_NONE;
+                                 break;
+                             case EVDEV_TOUCH_SLOTDELTA_MOVE:
+-                                SDL_SendTouchMotion(item->fd, item->touchscreen_data->slots[j].tracking_id, NULL, norm_x, norm_y, norm_pressure);
++                                SDL_SendTouchMotion(item->fd, item->touchscreen_data->slots[j].tracking_id, mouse->focus, norm_x, norm_y, norm_pressure);
+                                 item->touchscreen_data->slots[j].delta = EVDEV_TOUCH_SLOTDELTA_NONE;
+                                 break;
+                             default:
+@@ -556,13 +570,10 @@ SDL_EVDEV_init_touchscreen(SDL_evdevlist_item* item, int udev_class)
+     }
+ 
+     ret = ioctl(item->fd, EVIOCGABS(ABS_MT_SLOT), &abs_info);
+-    if (ret < 0) {
+-        SDL_free(item->touchscreen_data->name);
+-        SDL_free(item->touchscreen_data);
+-        return SDL_SetError("Failed to get evdev touchscreen limits");
+-    }
+-
+-    if (abs_info.maximum == 0) {
++    if (ret < 0 || abs_info.maximum == 0) {
++        /* No multitouch (ABS_MT_SLOT) support at all, or a single-slot MT
++         * device — either way, fall back to plain single-touch ABS_X/ABS_Y,
++         * as found on e.g. the PocketCHIP/Olimex "1c25000.rtp" resistive panel. */
+         item->touchscreen_data->max_slots = 1;
+         xreq = EVIOCGABS(ABS_X);
+         yreq = EVIOCGABS(ABS_Y);
+@@ -592,15 +603,48 @@ SDL_EVDEV_init_touchscreen(SDL_evdevlist_item* item, int udev_class)
+     item->touchscreen_data->max_y = abs_info.maximum;
+     item->touchscreen_data->range_y = abs_info.maximum - abs_info.minimum;
+ 
++    /* Optional manual calibration for touch panels whose raw ABS_X/ABS_Y
++     * min/max (as reported by the kernel driver) don't correspond to the
++     * physically reachable screen area - common on resistive panels with
++     * no calibration data in the device tree. Values are the *raw* evdev
++     * coordinates measured at the physical screen edges, e.g. via evtest. */
++    {
++        const char *env;
++        if ((env = SDL_getenv("SDL_TOUCH_CALIBRATION_XMIN"))) {
++            item->touchscreen_data->min_x = SDL_atoi(env);
++        }
++        if ((env = SDL_getenv("SDL_TOUCH_CALIBRATION_XMAX"))) {
++            item->touchscreen_data->max_x = SDL_atoi(env);
++        }
++        if ((env = SDL_getenv("SDL_TOUCH_CALIBRATION_YMIN"))) {
++            item->touchscreen_data->min_y = SDL_atoi(env);
++        }
++        if ((env = SDL_getenv("SDL_TOUCH_CALIBRATION_YMAX"))) {
++            item->touchscreen_data->max_y = SDL_atoi(env);
++        }
++        item->touchscreen_data->range_x = item->touchscreen_data->max_x - item->touchscreen_data->min_x;
++        item->touchscreen_data->range_y = item->touchscreen_data->max_y - item->touchscreen_data->min_y;
++    }
++
+     ret = ioctl(item->fd, EVIOCGABS(ABS_MT_PRESSURE), &abs_info);
+     if (ret < 0) {
+-        SDL_free(item->touchscreen_data->name);
+-        SDL_free(item->touchscreen_data);
+-        return SDL_SetError("Failed to get evdev touchscreen limits");
++        /* Device doesn't report pressure at all (common on simple resistive
++           panels) — treat as constant full pressure. The SYN_REPORT handler
++           already falls back to norm_pressure = 1.0f when range_pressure <= 0. */
++        item->touchscreen_data->min_pressure = 0;
++        item->touchscreen_data->max_pressure = 0;
++        item->touchscreen_data->range_pressure = 0;
++    } else {
++        item->touchscreen_data->min_pressure = abs_info.minimum;
++        item->touchscreen_data->max_pressure = abs_info.maximum;
++        item->touchscreen_data->range_pressure = abs_info.maximum - abs_info.minimum;
+     }
+-    item->touchscreen_data->min_pressure = abs_info.minimum;
+-    item->touchscreen_data->max_pressure = abs_info.maximum;
+-    item->touchscreen_data->range_pressure = abs_info.maximum - abs_info.minimum;
++
++    SDL_Log("EVDEV touchscreen: %s", item->touchscreen_data->name);
++    SDL_Log("  max_slots=%d", item->touchscreen_data->max_slots);
++    SDL_Log("  X=%d..%d", item->touchscreen_data->min_x, item->touchscreen_data->max_x);
++    SDL_Log("  Y=%d..%d", item->touchscreen_data->min_y, item->touchscreen_data->max_y);
++    SDL_Log("  pressure range=%d", item->touchscreen_data->range_pressure);
+ 
+     item->touchscreen_data->slots = SDL_calloc(
+         item->touchscreen_data->max_slots,
+@@ -625,6 +669,8 @@ SDL_EVDEV_init_touchscreen(SDL_evdevlist_item* item, int udev_class)
+         return ret;
+     }
+ 
++    SDL_Log("SDL_EVDEV_init_touchscreen(): return 0");
++
+     return 0;
+ }
+ 
