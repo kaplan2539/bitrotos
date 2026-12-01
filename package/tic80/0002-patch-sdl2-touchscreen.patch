@@ -1,4 +1,4 @@
-diff --git a/src/core/linux/SDL_evdev.c b/src/core/linux/SDL_evdev.c
+diff --git a/vendor/sdl2/src/core/linux/SDL_evdev.c b/vendor/sdl2/src/core/linux/SDL_evdev.c
 index f5ab06253..2bebb14b2 100644
 --- a/vendor/sdl2/src/core/linux/SDL_evdev.c
 +++ b/vendor/sdl2/src/core/linux/SDL_evdev.c
