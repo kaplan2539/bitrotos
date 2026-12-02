@@ -37,7 +37,7 @@ function create_usb_gadget_network()
     mkdir -p "${GADGET}"/strings/0x409
     echo "CHIP-USB"               >"${GADGET}"/strings/0x409/serialnumber
     echo "Next Thing Co."         >"${GADGET}"/strings/0x409/manufacturer
-    echo "CHIP USB Gadge Network" >"${GADGET}"/strings/0x409/product
+    echo "CHIP USB Gadget Network" >"${GADGET}"/strings/0x409/product
   
     # create the ECM function
     mkdir "${GADGET}"/functions/ecm.usb0
