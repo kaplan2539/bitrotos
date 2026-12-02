@@ -3,3 +3,9 @@ config BR2_PACKAGE_USB_GADGET_NETWORK
     select BR2_PACKAGE_SKELETON
     select BR2_PACKAGE_DNSMASQ
     select BR2_PACKAGE_DNSMASQ_DHCP
+
+config BR2_PACKAGE_USB_GADGET_NETWORK_OVERWRITE_DHCPCD
+    bool "Overwrite dhcpcd.conf"
+    depends on BR2_PACKAGE_DHCPCD
+    help
+    Overwrite the dhcpcd configuration file to ignore the usb interfaces.
