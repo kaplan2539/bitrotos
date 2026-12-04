@@ -66,9 +66,19 @@ CMD_reconfigure()
 
 CMD_scan()
 {
+  rm -f "${LAST_SCAN_FILE}"
+  LAST_SCAN_FILE_CONTENT=""
+  TRIES=0
+  MAX_TRIES=10
+
   wpa_cli scan >/dev/null 2>&1
-  sleep .5
-  wpa_cli scan_results | awk -v FS='\t' -v OFS='\t' 'BEGIN{ id=0; } /^..:..:..:..:..:..\t[0-9]+\t[0-9-]+\t.*\t.+/ {printf("%d\t%s\t%s\n",id++,$1,$5);}' >"${LAST_SCAN_FILE}"
+
+  while [ -z "$LAST_SCAN_FILE_CONTENT" ] && [ "$TRIES" -lt "${MAX_TRIES}" ]; do
+     sleep 1
+     wpa_cli scan_results | awk -v FS='\t' -v OFS='\t' 'BEGIN{ id=0; } /^..:..:..:..:..:..\t[0-9]+\t[0-9-]+\t.*\t.+/ {printf("%d\t%s\t%s\n",id++,$1,$5);}' >"${LAST_SCAN_FILE}"
+     LAST_SCAN_FILE_CONTENT="$(cat ${LAST_SCAN_FILE})"
+  done
+
   cat "${LAST_SCAN_FILE}"
 }
 
