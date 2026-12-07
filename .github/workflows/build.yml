@@ -31,7 +31,7 @@ jobs:
 
       - name: Configure and build
         run: |
-          make chip_defconfig
+          make pocketchip_defconfig
           make all
 
       - name: Upload build images
