@@ -1,0 +1,4 @@
+config BR2_PACKAGE_WEB_FLASHER
+	bool "Web Flasher"
+	help
+      Generate html / javascript code for flashing via Chromium Web Browser
