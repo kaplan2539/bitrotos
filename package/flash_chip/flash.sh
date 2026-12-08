@@ -6,6 +6,10 @@ if [ -z "${IMGS_DIR}" ]; then
     D="${SCRIPT_DIR}"
 fi
 
+CREATE_UENV_TXT="${SCRIPT_DIR}"/create_uenv_txt.sh
+[ ! -x "${CREATE_UENV_TXT}" ] && echo "ERROR: ${CREATE_UENV_TXT} not found" && exit 1
+echo "CREATE_UENV_TXT=${CREATE_UENV_TXT}"
+
 SUNXI_FEL="$(command -v sunxi-fel)" # prefer host sunxi-fel tool
 if [ -z "${SUNXI_FEL}" ]; then
   SUNXI_FEL="${SCRIPT_DIR}/../host/bin/sunxi-fel"
@@ -23,11 +27,7 @@ ROOTFS_UBIFS="${D}/rootfs.ubifs"
 ROOTFS_UBIFS_SIZE=$(stat -c%s "${ROOTFS_UBIFS}")
 ROOTFS_UBIFS_SIZE=$(printf "0x%x" ${ROOTFS_UBIFS_SIZE}) 
 
-cat <<EOF >"${UENV_TXT}"
-#=uEnv
-bootdelay=0
-bootcmd=nand erase.chip; if itest.b *0x1c03035 == 40; then   echo "Toshiba NAND Detected";   env set spl_img 0x44000000; fi; if itest.b *0x1c03035 == 60; then   echo "Hynix NAND Detected";   env set spl_img 0x43000000; fi; nand write.raw.noverify \${spl_img} SPL 0x100; nand write.raw.noverify \${spl_img} SPL.backup 0x100; nand write 0x45000000 U-Boot 0x400000; nand write 0x45000000 U-Boot.backup 0x400000; ubi part rootfs; ubi createvol rootfs; ubi writevol 0x50000000 rootfs ${ROOTFS_UBIFS_SIZE}; reset
-EOF
+"${CREATE_UENV_TXT}" "${D}" >"${UENV_TXT}"
 
 echo "# please connect CHIP with FEL-pin pulled low"
 while ! ${SUNXI_FEL} ver >/dev/null 2>&1; do sleep 0.5; done

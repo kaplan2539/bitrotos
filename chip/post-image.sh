@@ -59,3 +59,10 @@ create_image "${OUTPUT_IMAGE_TOSHIBA}" "${OOB_SIZE_TOSHIBA}"
 INPUT_IMAGE="${BINARIES_DIR}/u-boot.bin"
 OUTPUT_IMAGE="${BINARIES_DIR}/u-boot.bin.nand"
 dd if="${INPUT_IMAGE}" of="${OUTPUT_IMAGE}" bs=$(printf "%d" ${BLOCK_SIZE}) conv=sync
+
+CREATE_UENV_TXT="${BINARIES_DIR}/create_uenv_txt.sh"
+if [ -e "${CREATE_UENV_TXT}" ]; then
+    "${CREATE_UENV_TXT}" "${BINARIES_DIR}" >"${BINARIES_DIR}/uenv.txt"
+else
+    echo "ERROR: invalid script '$CREATE_UENV_TXT' - cannot create uenv.txt"
+fi
