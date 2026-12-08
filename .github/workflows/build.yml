@@ -19,7 +19,7 @@ jobs:
         run: sudo bash scripts/install_packages.sh
 
       - name: Cache Buildroot downloads and ccache
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: |
             dl/
@@ -33,6 +33,15 @@ jobs:
         run: |
           make pocketchip_defconfig
           make all
+
+      - name: Save Buildroot downloads and ccache
+        if: success() || failure()
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            dl/
+            ccache/
+          key: ${{ runner.os }}-buildroot-${{ github.ref_name }}-${{ github.run_id }}
 
       - name: Upload build images
         uses: actions/upload-artifact@v7
