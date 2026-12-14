@@ -1,0 +1,91 @@
+--- a/arch/arm/boot/dts/allwinner/sun5i-r8-chip.dts	2026-12-13 15:36:16.884398380 +0100
++++ b/arch/arm/boot/dts/allwinner/sun5i-r8-chip.dts	2026-12-13 15:35:05.278542037 +0100
+@@ -86,6 +86,20 @@
+ 		compatible = "w1-gpio";
+ 		gpios = <&pio 3 2 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>; /* PD2 */
+ 	};
++
++	hdmi_connector: connector {
++		compatible = "hdmi-connector";
++		label = "hdmi";
++		type = "a";
++
++		ddc-i2c-bus = <&i2c1>;
++
++		port {
++			hdmi_in: endpoint@0 {
++				remote-endpoint = <&hdmi_output>;
++			};
++		};
++	};
+ };
+ 
+ &be0 {
+@@ -118,6 +132,8 @@
+ 		 */
+ 		interrupts = <0>;
+ 	};
++
++
+ };
+ 
+ #include "axp209.dtsi"
+@@ -131,7 +147,32 @@
+ };
+ 
+ &i2c1 {
+-	status = "disabled";
++	#address-cells = <1>;
++	#size-cells = <0>;
++
++	status = "ok";
++
++	hdmi-bridge@76 {
++		compatible = "chrontel,ch7033";
++		reg = <0x76>;
++
++		ports {
++			port@0 {
++				reg = <0>;
++
++				hdmi_input: endpoint {
++					remote-endpoint = <&tcon0_out_hdmi>;
++				};
++			};
++
++			port@1 {
++				reg = <1>;
++				hdmi_output: endpoint {
++					remote-endpoint = <&hdmi_in>;
++				};
++			};
++		};
++	};
+ };
+ 
+ &i2c2 {
+@@ -238,10 +279,23 @@
+ 
+ &tcon0 {
+ 	status = "okay";
++	pinctrl-names = "default";
++	pinctrl-0 = <&lcd_rgb565_pins>;
++};
++
++&tcon0_out {
++	#address-cells = <1>;
++	#size-cells = <0>;
++
++	tcon0_out_hdmi: endpoint@0 {
++		reg = <0>;
++		remote-endpoint = <&hdmi_input>;
++		allwinner,tcon-channel = <0>;
++	};
+ };
+ 
+ &tve0 {
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ &uart1 {
