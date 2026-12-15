@@ -13,7 +13,7 @@
 +		ddc-i2c-bus = <&i2c1>;
 +
 +		port {
-+			hdmi_in: endpoint@0 {
++			hdmi_in: endpoint {
 +				remote-endpoint = <&hdmi_output>;
 +			};
 +		};
@@ -30,7 +30,7 @@
  };
  
  #include "axp209.dtsi"
-@@ -131,7 +147,32 @@
+@@ -131,7 +147,34 @@
  };
  
  &i2c1 {
@@ -45,6 +45,8 @@
 +		reg = <0x76>;
 +
 +		ports {
++			#address-cells = <1>;
++			#size-cells = <0>;
 +			port@0 {
 +				reg = <0>;
 +
@@ -64,7 +66,7 @@
  };
  
  &i2c2 {
-@@ -238,10 +279,23 @@
+@@ -238,10 +281,23 @@
  
  &tcon0 {
  	status = "okay";
