@@ -1,0 +1,31 @@
+#!/bin/sh
+NAME=powerbutton
+DAEMON=/bin/powerbutton.sh
+PIDFILE=/var/run/$NAME.pid
+
+start() {
+  [ -f "$PIDFILE" ] && kill -0 "$(cat $PIDFILE)" 2>/dev/null && { echo "$NAME already running"; return 0; }
+  echo "Starting $NAME"
+  $DAEMON >/dev/null 2>&1 &
+  echo $! > "$PIDFILE"
+}
+
+stop() {
+  echo "Stopping $NAME"
+  [ -f "$PIDFILE" ] && kill "$(cat $PIDFILE)" 2>/dev/null
+  killall evtest 2>/dev/null
+  rm -f "$PIDFILE"
+}
+
+case "$1" in
+  start)   start ;;
+  stop)    stop ;;
+  restart) stop; sleep 1; start ;;
+  status)
+    if [ -f "$PIDFILE" ] && kill -0 "$(cat $PIDFILE)" 2>/dev/null; then
+      echo "$NAME running (pid $(cat $PIDFILE))"
+    else
+      echo "$NAME not running"; exit 1
+    fi ;;
+  *) echo "Usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac
